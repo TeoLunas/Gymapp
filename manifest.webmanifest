@@ -1,0 +1,20 @@
+{
+  "name": "Gym Log",
+  "short_name": "Gym Log",
+  "description": "Rutinas de gimnasio y registro de series, repeticiones y peso",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
