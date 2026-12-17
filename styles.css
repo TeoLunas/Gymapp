@@ -42,7 +42,31 @@ body {
   -webkit-backdrop-filter: blur(6px);
 }
 .topbar h1 { font-size: 1.1rem; margin: 0; font-weight: 700; text-align: center; flex: 1; }
-.topbar #nav { min-width: 40px; }
+.topbar #nav, .topbar #right { min-width: 40px; display: flex; justify-content: flex-start; }
+.topbar #right { justify-content: flex-end; }
+.live {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.subtitle { margin: -4px 4px 0; }
+.progress { font-size: .82rem; font-weight: 600; }
+
+/* Acciones de pie en entrenamiento: Descartar (vidrio) y Terminar (verde) */
+.bottom-actions { flex-wrap: nowrap; margin-top: 4px; }
+.bottom-actions button { flex: 1; padding: 15px 0; }
+.bottom-actions button.danger {
+  flex: .8;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+  color: var(--peach);
+  border-radius: 18px;
+}
 
 .back {
   display: inline-flex;

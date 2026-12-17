@@ -6,6 +6,7 @@
   const $app = document.getElementById('app');
   const $title = document.getElementById('title');
   const $nav = document.getElementById('nav');
+  const $right = document.getElementById('right');
 
   // ---------- Utilidades ----------
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -16,9 +17,10 @@
   });
   const fmtNum = (v) => Math.round(v).toLocaleString('es-CL');
   const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
-  const setPage = (title, back) => {
+  const setPage = (title, back, right = '') => {
     $title.textContent = title;
-    $nav.innerHTML = back ? `<a class="back" href="${back}">← Volver</a>` : '';
+    $nav.innerHTML = back ? `<a class="back" href="${back}" aria-label="Volver">‹</a>` : '';
+    $right.innerHTML = right;
   };
 
   // ---------- Almacenamiento ----------
@@ -224,16 +226,19 @@
       setDraft(d);
     }
 
-    setPage(d.routineName, '#/');
+    setPage(d.routineName, '#/', '<span class="live">En curso</span>');
     $app.innerHTML = `
-      <p class="muted">Iniciado ${fmtDate(d.startedAt)}</p>
-      ${restCard()}
+      <p class="muted subtitle">Iniciado ${fmtDate(d.startedAt)}</p>
       ${d.exercises.map((e, ei) => {
         const prev = lastSets(db, e.name);
         const hint = prev ? `Última vez: ${fmtSets(prev)}` : 'Primera vez con este ejercicio';
+        const doneCount = e.sets.filter((s) => s.done).length;
         return `
         <section class="card">
-          <h3>${esc(e.name)}</h3>
+          <div class="row">
+            <h3>${esc(e.name)}</h3>
+            <span class="muted progress">${doneCount} / ${e.sets.length} series</span>
+          </div>
           <p class="hint">${esc(hint)}</p>
           <div class="set-head"><span>Serie</span><span>Peso (kg)</span><span>Reps</span><span>Lista</span><span></span></div>
           ${e.sets.map((s, si) => `
@@ -250,7 +255,8 @@
           <button class="ghost" data-act="add-set" data-ei="${ei}">+ Serie</button>
         </section>`;
       }).join('')}
-      <div class="actions">
+      ${restCard()}
+      <div class="actions bottom-actions">
         <button class="danger" data-act="cancel-train">Descartar</button>
         <button class="primary" data-act="finish-train">Terminar entrenamiento</button>
       </div>`;
