@@ -1,6 +1,7 @@
 (() => {
   const DB_KEY = 'gymlog.v1';
   const DRAFT_KEY = 'gymlog.draft';
+  const REST_KEY = 'gymlog.rest';
 
   const $app = document.getElementById('app');
   const $title = document.getElementById('title');
@@ -46,6 +47,72 @@
   };
   const focusField = (ei, si, field) =>
     $app.querySelector(`[data-ei="${ei}"][data-si="${si}"][data-field="${field}"]`)?.focus();
+
+  // ---------- Temporizador de descanso ----------
+  // Se inicia solo al completar una serie. El tiempo por defecto es 1:00 y es configurable.
+  const rest = {
+    seconds: Number(localStorage.getItem(REST_KEY)) || 60,
+    remaining: 0,
+    running: false,
+    timer: null,
+  };
+  rest.remaining = rest.seconds;
+  const restClock = (n) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+
+  function restPaint() {
+    const c = document.getElementById('rest-clock');
+    if (c) c.textContent = restClock(rest.remaining);
+    const s = document.getElementById('rest-status');
+    if (s) s.textContent = rest.running ? 'Descansando' : 'Listo';
+  }
+  function restStart(reset) {
+    if (rest.running && !reset) return;
+    if (reset || rest.remaining <= 0) rest.remaining = rest.seconds;
+    clearInterval(rest.timer);
+    rest.running = true;
+    rest.timer = setInterval(restTick, 1000);
+    restPaint();
+  }
+  function restTick() {
+    rest.remaining -= 1;
+    if (rest.remaining <= 0) {
+      restStop();
+      navigator.vibrate?.([200, 100, 200]);
+      return;
+    }
+    restPaint();
+  }
+  function restStop() {
+    clearInterval(rest.timer);
+    rest.running = false;
+    rest.remaining = rest.seconds;
+    restPaint();
+  }
+  function restAdjust(delta) {
+    rest.seconds = Math.min(300, Math.max(15, rest.seconds + delta));
+    localStorage.setItem(REST_KEY, String(rest.seconds));
+    if (!rest.running) rest.remaining = rest.seconds;
+    restPaint();
+  }
+  function restCard() {
+    return `
+      <section class="card rest-card">
+        <div class="row">
+          <div>
+            <div class="muted">Descanso entre series · <span id="rest-status">${rest.running ? 'Descansando' : 'Listo'}</span></div>
+            <div class="rest-clock" id="rest-clock">${restClock(rest.remaining)}</div>
+          </div>
+          <div class="actions">
+            <button class="step" data-act="rest-dec" aria-label="Restar 15 segundos">−15s</button>
+            <button class="step" data-act="rest-inc" aria-label="Sumar 15 segundos">+15s</button>
+          </div>
+        </div>
+        <div class="actions rest-buttons">
+          <button class="primary" data-act="rest-start">Iniciar</button>
+          <button class="stop" data-act="rest-stop">Detener</button>
+        </div>
+      </section>`;
+  }
 
   // ---------- Vistas ----------
   function renderHome(db) {
@@ -151,7 +218,7 @@
         startedAt: new Date().toISOString(),
         exercises: routine.exercises.map((e) => ({
           name: e.name,
-          sets: [{ reps: null, weight: null }],
+          sets: [{ reps: null, weight: null, done: false }],
         })),
       };
       setDraft(d);
@@ -160,6 +227,7 @@
     setPage(d.routineName, '#/');
     $app.innerHTML = `
       <p class="muted">Iniciado ${fmtDate(d.startedAt)}</p>
+      ${restCard()}
       ${d.exercises.map((e, ei) => {
         const prev = lastSets(db, e.name);
         const hint = prev ? `Última vez: ${fmtSets(prev)}` : 'Primera vez con este ejercicio';
@@ -167,7 +235,7 @@
         <section class="card">
           <h3>${esc(e.name)}</h3>
           <p class="hint">${esc(hint)}</p>
-          <div class="set-head"><span>Serie</span><span>Peso (kg)</span><span>Reps</span><span></span></div>
+          <div class="set-head"><span>Serie</span><span>Peso (kg)</span><span>Reps</span><span>Lista</span><span></span></div>
           ${e.sets.map((s, si) => `
           <div class="set-row">
             <span class="num">${si + 1}</span>
@@ -175,6 +243,8 @@
                    value="${s.weight ?? ''}" placeholder="0">
             <input inputmode="numeric" data-ei="${ei}" data-si="${si}" data-field="reps"
                    value="${s.reps ?? ''}" placeholder="0">
+            <button class="check${s.done ? ' done' : ''}" data-act="toggle-done" data-ei="${ei}" data-si="${si}"
+                    aria-pressed="${s.done ? 'true' : 'false'}" aria-label="Marcar serie ${si + 1} como completada">✓</button>
             <button class="icon" data-act="rm-set" data-ei="${ei}" data-si="${si}" aria-label="Quitar serie">✕</button>
           </div>`).join('')}
           <button class="ghost" data-act="add-set" data-ei="${ei}">+ Serie</button>
@@ -265,7 +335,7 @@
       const ei = +b.dataset.ei;
       const ex = d.exercises[ei];
       const last = ex.sets[ex.sets.length - 1] || {};
-      ex.sets.push({ reps: last.reps ?? null, weight: last.weight ?? null }); // copia la serie anterior
+      ex.sets.push({ reps: last.reps ?? null, weight: last.weight ?? null, done: false }); // copia la serie anterior
       setDraft(d);
       route();
       focusField(ei, ex.sets.length - 1, 'weight');
@@ -276,6 +346,20 @@
       setDraft(d);
       route();
     },
+    'toggle-done': (b) => {
+      const d = getDraft();
+      const s = d.exercises[+b.dataset.ei].sets[+b.dataset.si];
+      s.done = !s.done;
+      setDraft(d);
+      if (s.done) restStart(true); // completar una serie inicia el descanso
+      route();
+    },
+
+    'rest-start': () => restStart(false),
+    'rest-stop': () => restStop(),
+    'rest-inc': () => restAdjust(15),
+    'rest-dec': () => restAdjust(-15),
+
     'finish-train': () => {
       const d = getDraft();
       if (!d) return go('#/');
@@ -294,11 +378,13 @@
       db.sessions.push(session);
       save(db);
       clearDraft();
+      restStop();
       go(`#/sesion/${session.id}`);
     },
     'cancel-train': () => {
       if (!confirm('¿Descartar este entrenamiento? No se guardará.')) return;
       clearDraft();
+      restStop();
       go('#/');
     },
     'del-session': (b) => {

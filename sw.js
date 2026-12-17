@@ -1,5 +1,5 @@
 // Cambia la versión del caché cada vez que actualices los archivos de la app.
-const CACHE = 'gymlog-v2';
+const CACHE = 'gymlog-v3';
 const ASSETS = [
   './',
   './index.html',

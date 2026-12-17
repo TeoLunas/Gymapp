@@ -203,7 +203,7 @@ label { display: grid; gap: 8px; font-size: .82rem; color: var(--muted); }
 /* ---------- Entrenamiento ---------- */
 .set-head, .set-row {
   display: grid;
-  grid-template-columns: 34px 1fr 1fr 30px;
+  grid-template-columns: 30px 1fr 1fr 34px 28px;
   gap: 8px;
   align-items: center;
 }
@@ -250,6 +250,32 @@ label { display: grid; gap: 8px; font-size: .82rem; color: var(--muted); }
   flex-shrink: 0;
 }
 .session-link b { display: block; font-size: .95rem; }
+
+/* ---------- Temporizador de descanso ---------- */
+.rest-card { display: grid; gap: 12px; }
+.rest-clock { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.rest-buttons { justify-content: stretch; }
+.rest-buttons button { flex: 1; padding: 12px 0; }
+button.stop { background: var(--peach-soft); color: #b85f3a; border: 0; font-weight: 700; }
+button.step { padding: 8px 12px; font-size: .85rem; }
+
+/* Serie completada */
+button.check {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #cbd5d1;
+  background: transparent;
+  color: transparent;
+  font-weight: 700;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+}
+button.check.done { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 /* ---------- Detalle del entrenamiento ---------- */
 table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: 10px; }
